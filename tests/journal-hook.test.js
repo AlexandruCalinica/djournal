@@ -50,6 +50,8 @@ test("hook reminders point to installed journal skills without routing opted-out
     assert.ok(start.includes(name));
     assert.ok(fs.existsSync(path.join(__dirname, "../.agents/skills", name, "SKILL.md")));
   }
+  assert.match(start, /first substantive request of this session, run `djournal recall search "<subject>"`/);
+  assert.match(start, /even for read-only questions/);
   assert.ok(prompt.includes("journal-workflow"));
   const optedOut = run({ cwd: root, hook_event_name: "UserPromptSubmit", prompt: "journal: off continue this project" }).hookSpecificOutput.additionalContext;
   assert.doesNotMatch(optedOut, /journal-(?:workflow|resume|recall|plan)/);
@@ -428,8 +430,11 @@ test("prompt submit appends a gated recall glance after the workflow reminder", 
   const output = handle({ cwd: root, hook_event_name: "UserPromptSubmit", prompt: glancePrompt }, { recallRunner: recallRunner(entries, calls), env: {} });
   const message = output.hookSpecificOutput.additionalContext;
   assert.match(message, /^Classify this request/);
-  assert.match(message, /Recall glance: lexical journal candidates/);
-  assert.match(message, /- decision · 2026-07-01 · Title relevant — Summary for relevant · \.journal\/work\/w\/journal\/relevant\.md/);
+  assert.match(message, /Recall glance: journal entries that share terms with this prompt/);
+  assert.match(message, /when unsure, open it/);
+  assert.match(message, /points at outside material/);
+  assert.doesNotMatch(message, /otherwise ignore this list/);
+  assert.match(message, /- decision · 2026-07-01 · Title relevant — Summary for relevant \[matched: webhook, retry\] · \.journal\/work\/w\/journal\/relevant\.md/);
   assert.doesNotMatch(message, /body-only|single-term|weak/);
   assert.deepEqual(calls[0], ["journal", "recall", "search", "webhook retry backoff work", "--kind", "entry", "--limit", "10", "--json"]);
 });
@@ -491,6 +496,13 @@ test("recall glance maps prefix and fuzzy document terms back to prompt terms", 
     recallEntry("unrelated", { conflict: ["summary"], other: ["title"] }),
   ], terms);
   assert.deepEqual(kept.map((entry) => entry.title), ["Title fuzzy"]);
+});
+
+test("recall glance line omits the matched tag when no prompt term matched", () => {
+  const { glanceLine } = require("../.agents/adapters/shared/journal-hook.js");
+  const entry = recallEntry("plain", { other: ["title"] });
+  assert.doesNotMatch(glanceLine(entry, ["webhook"]), /\[matched:/);
+  assert.doesNotMatch(glanceLine(entry), /\[matched:/);
 });
 
 test("recall glance is suppressed under the test runner without an injected runner", () => {
