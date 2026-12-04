@@ -94,11 +94,15 @@ contain without loading the recall skill. For each prompt the shared hook:
    the best kept entry;
 4. removes entries already shown in the same session and appends up to five
    lines such as
-   `- decision · 2026-07-01 · Track installer ownership — Use project-local… · .journal/work/…/decisions/….md`.
+   `- decision · 2026-07-01 · Track installer ownership — Use project-local… [matched: installer, ownership] · .journal/work/…/decisions/….md`.
 
-The glance is labeled as lexical candidates, not evidence. The agent opens an
-entry only when its title or summary bears on the request, and `journal-recall`
-still owns history answers. Scores from MiniSearch are relative; an unrelated
+The glance lists candidates, not evidence, and each line ends with the prompt
+terms it matched, for example `[matched: webhook, retry]`. The agent opens any
+entry whose title, summary, or matched terms touch the request's subject, and
+opens it when unsure; it ignores the list only when every entry is clearly
+unrelated. Because the glance sees only the prompt text, a prompt that is mostly
+a link or ticket reference needs a second `djournal recall search` once the
+agent has read the linked material. `journal-recall` still owns history answers. Scores from MiniSearch are relative; an unrelated
 prompt can score as highly as a relevant one, so gating depends on matched terms
 and fields instead of a fixed threshold.
 
