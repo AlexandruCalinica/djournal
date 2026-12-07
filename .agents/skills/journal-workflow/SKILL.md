@@ -27,6 +27,9 @@ not merely by mentioning the skill or doing a CLI search.
   canonical evidence, even when native memory suggests an answer.
 - Plan a multi-phase or risky change: `journal-plan` before implementation,
   unless an applicable accepted plan already exists.
+- Reconstruct history from git: `journal-backfill`; fill its gap markers:
+  `journal-backfill-gaps`. Other skills follow the pending-entry guard in
+  `JOURNAL.md`.
 
 Prompt hooks may append a `Recall glance`: up to five lexical journal candidates
 for the current prompt, each tagged with the prompt terms it matched. Before

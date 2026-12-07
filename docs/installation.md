@@ -340,6 +340,8 @@ match across `.agents/skills/`, Claude's project copies, and Grok registration.
 | `reconcile` | `journal-reconcile` |
 | `journal-workflow` | `journal-workflow` (unchanged) |
 | — | `journal-setup` (new: install and maintain djournal) |
+| — | `journal-backfill` (new: reconstruct draft history from git) |
+| — | `journal-backfill-gaps` (new: fill gaps in backfilled entries) |
 
 In Claude, invoke `/journal-resume`, `/journal-recall`, or `/journal-plan`
 directly. In Codex, use `$journal-resume`, `$journal-recall`, or `$journal-plan`.

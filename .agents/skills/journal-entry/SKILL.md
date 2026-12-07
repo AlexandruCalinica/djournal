@@ -105,3 +105,5 @@ diffs, transcripts, environment dumps, secrets, or unbounded command output.
 - Do not create standalone decision entries implicitly; use `journal-decision` when the
   rationale deserves durable supporting context.
 - Keep the entry concise and evidence-backed.
+- Link an entry with `metadata.backfill.state: pending` only with the caveat
+  `backfill, gaps pending`; do not copy its content as evidence.

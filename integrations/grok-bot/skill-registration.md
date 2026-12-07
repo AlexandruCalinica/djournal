@@ -27,6 +27,8 @@ path, owner name, or agent id.
 | `journal-audit` | `journal-audit` |
 | `journal-reconcile` | `journal-reconcile` |
 | `journal-setup` | `journal-setup` |
+| `journal-backfill` | `journal-backfill` |
+| `journal-backfill-gaps` | `journal-backfill-gaps` |
 
 Hub-only prose in this recipe is not an upstream skill:
 

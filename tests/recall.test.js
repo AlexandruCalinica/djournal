@@ -166,3 +166,59 @@ test("no-cache mode remains read-only and title matches outrank body-only matche
   assert.deepEqual(fs.readdirSync(item.target), before);
   assert.equal(fs.existsSync(cachePaths(item.context).snapshot), false);
 });
+
+test("backfilled entries report pending until every body gap marker is filled", () => {
+  const item = fixture();
+  function backfilled(filename, id, state, body) {
+    fs.writeFileSync(path.join(item.workRoot, "journal", filename), `---
+id: ${id}
+workItemId: wi_cache
+entryType: implementation
+title: Reconstructed quokka change ${id}
+summary: Rebuilt from git history.
+createdAt: "2026-07-01T00:00:00.000Z"
+updatedAt: "2026-12-02T00:00:00.000Z"
+source: generated_from_git_history
+metadata:
+  backfill:
+    state: ${state}
+    feature: Quokka cache
+    evidence:
+      tickets:
+        - EFE-1
+      repositories:
+        - repository: kb
+          commits:
+            - abc1234
+    dateBasis: last-commit
+---
+
+${body}
+`);
+  }
+  backfilled("2026-07-01-01-open.md", "ent_open", "pending", "# Open\n\n## Rationale\n[backfill-required-by-ada-lovelace] Why was the quokka cache added?\n");
+  backfilled("2026-07-01-02-filled.md", "ent_filled", "complete", "# Filled\n\n## Rationale\nThe quokka cache cut latency.\n");
+  backfilled("2026-07-01-03-stale.md", "ent_stale", "complete", "# Stale\n\n## Rationale\n  [backfill-required-by-unknown] Still open for quokka.\n");
+  backfilled("2026-07-01-04-bullet.md", "ent_bullet", "pending", "# Bullet\n\n## Rationale\n- [backfill-required-by-calin-o-brien] Why quokka?\n");
+  backfilled("2026-07-01-05-numbered.md", "ent_numbered", "pending", "# Numbered\n\n## Next Steps\n1. [backfill-required-by-unknown] Next quokka step?\n");
+  const result = searchRecall("quokka", { context: item.context, limit: 10 });
+  const state = Object.fromEntries(result.entries.map((entry) => [entry.id, entry.backfillState]));
+  assert.deepEqual(state, { ent_open: "pending", ent_filled: "complete", ent_stale: "pending", ent_bullet: "pending", ent_numbered: "pending" });
+
+  const plain = searchRecall("serialized inverted index", { context: item.context });
+  assert.equal(plain.entries[0].id, "ent_fast_lookup");
+  assert.equal("backfillState" in plain.entries[0], false);
+});
+
+test("hand-written entries quoting the marker syntax are not backfills", () => {
+  const item = fixture();
+  writeEntry(item.workRoot, "2026-08-28-02-marker-docs.md", {
+    id: "ent_marker_docs",
+    title: "Document wombat markers",
+    summary: "Explains the marker syntax.",
+    body: "# Document wombat markers\n\n[backfill-required-by-ada] appears at line start in this wombat example.",
+  });
+  const result = searchRecall("wombat", { context: item.context });
+  assert.equal(result.entries[0].id, "ent_marker_docs");
+  assert.equal("backfillState" in result.entries[0], false);
+});

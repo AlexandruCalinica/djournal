@@ -43,6 +43,8 @@ project/
 │   │   └── STATE.md
 │   └── skills/
 │       ├── journal-audit/
+│       ├── journal-backfill/
+│       ├── journal-backfill-gaps/
 │       ├── journal-decision/
 │       ├── journal-document/
 │       ├── journal-init-work/
@@ -222,6 +224,12 @@ journal-init-work or journal-switch
   → journal-audit or journal-reconcile periodically
   → journal-recall for historical questions
 ```
+
+For history that predates the journal, `journal-backfill` reconstructs draft
+entries from git (`source: generated_from_git_history`) with
+`[backfill-required-by-<author>]` gap markers, and `journal-backfill-gaps`
+interviews the human to fill them. Until filled, those entries are unverified
+and other skills follow the pending-entry guard in `JOURNAL.md`.
 
 Producer skills emit exact metadata and follow the shared safety/link contracts.
 Retrieval skills index frontmatter first, then deep-read only selected bodies.

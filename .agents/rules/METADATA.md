@@ -80,7 +80,8 @@ Required for all new entries:
 - `summary`: useful one- or two-sentence synopsis
 - `createdBy`
 - `createdAt` and `updatedAt`
-- `source`: `generated_from_session`, `imported_markdown`, or `manual`
+- `source`: `generated_from_session`, `imported_markdown`,
+  `generated_from_git_history`, or `manual`
 
 Optional fields:
 
@@ -95,7 +96,10 @@ Fields represented by the filesystem and therefore omitted:
 
 Skill-created files use `source: manual`. `generated_from_session` is reserved
 for a future implementation with formal session records. Historical files
-enriched by migration or reconcile use `source: imported_markdown`.
+enriched by migration or reconcile use `source: imported_markdown`. Entries
+reconstructed by `journal-backfill` use
+`source: generated_from_git_history` and carry `metadata.backfill` (see
+Backfilled entries below).
 
 Do not store `role`, entry `status`, or entry `visibility`. Role is derived from
 `entryType`; status and visibility belong to the work item.
@@ -142,6 +146,9 @@ For legacy files, follow the journal's deterministic import ordering:
 Do not claim that a derived legacy timestamp is the original creation time; it
 is a deterministic ordering value.
 
+Backfilled entries are the single exception to generation-time `createdAt`;
+see Backfilled entries below.
+
 ## UUIDv7 identifiers
 
 Use the journal ID prefixes:
@@ -162,6 +169,76 @@ node -e 'const c=require("node:crypto");const p=process.argv[1];const b=c.random
 ```
 
 Never regenerate an existing ID to match a filename or ordering change.
+
+## Backfilled entries
+
+Entries with `source: generated_from_git_history` are reconstructed from git
+history and are drafts until a human fills their gaps. They carry:
+
+```yaml
+metadata:
+  backfill:
+    state: pending
+    feature: Persistent recall cache
+    evidence:
+      tickets:
+        - EFE-123
+      repositories:
+        - repository: kb
+          commits:
+            - 9cc4245
+          prs:
+            - 22
+          tags:
+            - v0.9.0
+    dateBasis: last-commit
+```
+
+- `state`: `pending` while any body gap marker remains, `complete` when none
+  remain. It is a summary derived from the body; when they disagree, the body
+  wins and `journal-backfill-gaps` corrects the state.
+- `feature`: the feature name the user asked to backfill (feature mode only).
+- `evidence.tickets`: issue or ticket keys found in the commit text; they are
+  the main link between repositories.
+- `evidence.repositories`: one item per repository with the commits (short or
+  full hashes), PR numbers, and tags the entry was reconstructed from. Omit
+  empty lists. Reruns match `(repository, commit)` to skip history already
+  backfilled; PR numbers and hashes are only meaningful within their repository.
+- `repository`: the same stable label used by `codeReferences.repository`:
+  the canonical repository name tracked in git (the `origin` remote's
+  repository name), not a local folder nickname. When there is no `origin` or
+  the remotes disagree, ask the user and never infer one silently. Omit
+  `repository` only in a project with a single repository.
+- `dateBasis`: how `createdAt` was derived: `last-commit` (default: author date
+  of the latest commit in the unit; for a merge commit, of the merged branch),
+  `first-commit`, `pr-opened` (creation date of the PR, for squash or rebase
+  merges), `tag` (tag date), or `manual` (set by a human during gap filling).
+
+Gap markers live in the body, in the template section missing the information:
+
+```markdown
+[backfill-required-by-<author-slug>] <one-line prompt of what is missing>
+```
+
+The marker starts its line, optionally after a list prefix (`- `, `* `, `1. `).
+`<author-slug>` names the git author (after `.mailmap`) best placed to answer:
+strip diacritics (Unicode NFKD, drop combining marks), lowercase, replace each
+run of characters outside `a-z0-9` with `-`, and trim leading and trailing `-`
+(`Călin O'Brien` → `calin-o-brien`). Use `unknown` when nothing remains or no
+author is known. Never use an email address. There are no
+gap counts in metadata; the markers are the gaps.
+
+Timestamp exception: a backfilled entry's `createdAt` is the git-derived
+approximation named by `dateBasis`, not generation time, and its filename date
+follows that `createdAt`. `updatedAt` is the real time of the last write, so
+at creation the two differ. Ordering always comes from `createdAt`, never from
+the UUIDv7 timestamp, which records generation time.
+
+Work items have no `source` field. A work item created by `journal-backfill`
+records `metadata.backfill.feature` (feature mode) and
+`metadata.backfill.evidence` for its whole range, and takes
+`status: completed` when history shows finished work, or `paused` otherwise
+(including when it covers unmerged work); never `active`.
 
 ## YAML conventions
 

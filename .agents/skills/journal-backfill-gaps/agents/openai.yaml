@@ -1,0 +1,4 @@
+interface:
+  display_name: "Journal Backfill Gaps"
+  short_description: "Fill gaps in git-reconstructed journal entries"
+  default_prompt: "Use $journal-backfill-gaps to list and fill open gaps in backfilled journal entries."

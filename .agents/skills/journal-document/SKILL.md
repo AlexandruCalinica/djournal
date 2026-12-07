@@ -20,7 +20,9 @@ Distill and connect evidence; do not concatenate source material.
 3. Resolve active work and read `work.md`.
 4. List `_research/`, `docs/`, `decisions/`, and recent spine entries. Read all
    sources directly relevant to the topic, within a bounded context budget.
-5. If no adequate research exists, state the gap. Continue only when journal
+5. Do not synthesize from entries with `metadata.backfill.state: pending`; cite them
+   only with the caveat `backfill, gaps pending`.
+6. If no adequate research exists, state the gap. Continue only when journal
    context is sufficient; otherwise recommend the appropriate research skill.
 
 ## Synthesize

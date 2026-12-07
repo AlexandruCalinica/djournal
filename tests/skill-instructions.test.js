@@ -38,7 +38,7 @@ test("recall reinforcement is workflow-owned and recall remains read-only", () =
 test("journal catalog has matching names and folders with automatic invocation available", () => {
   const directory = path.join(root, ".agents/skills");
   const names = fs.readdirSync(directory).filter((name) => fs.statSync(path.join(directory, name)).isDirectory());
-  assert.equal(names.length, 15);
+  assert.equal(names.length, 17);
   for (const name of names) {
     assert.match(name, /^journal-[a-z0-9-]+$/);
     const text = read(`.agents/skills/${name}/SKILL.md`);
@@ -115,4 +115,63 @@ test("resume asks for a work item before loading context when several are active
   const resume = read(".agents/skills/journal-resume/SKILL.md");
   assert.match(resume, /ask the user to choose one\s+before loading any work item's context/);
   assert.match(resume, /do\s+not present a guessed item as where the user left off/);
+});
+
+test("backfill skills reconstruct drafts with gap markers and only gap filling edits them", () => {
+  const backfill = read(".agents/skills/journal-backfill/SKILL.md");
+  const gaps = read(".agents/skills/journal-backfill-gaps/SKILL.md");
+  const metadata = read(".agents/rules/METADATA.md");
+  const journal = read(".agents/rules/JOURNAL.md");
+  assert.match(metadata, /`generated_from_git_history`/);
+  assert.match(metadata, /\[backfill-required-by-<author-slug>\]/);
+  assert.match(metadata, /Never use an email address/);
+  assert.match(metadata, /never from\nthe UUIDv7 timestamp/);
+  assert.doesNotMatch(metadata, /backfill:\n(?:.*\n)*?\s+gaps:/);
+  assert.match(journal, /## Work Done \(reconstructed from git\)/);
+  assert.match(journal, /Only `journal-backfill-gaps` edits its body/);
+  assert.match(backfill, /Always present this report[^]*?ask the user to\s+confirm before writing/);
+  assert.match(backfill, /never\n  `active`|never `active`/);
+  assert.match(backfill, /Never an\s+email/);
+  assert.match(backfill, /never a broad area across unrelated time/);
+  assert.match(backfill, /\*\*Attach follow-ups:\*\*/);
+  assert.doesNotMatch(backfill, /Prefer fewer/);
+  assert.match(backfill, /`metadata\.backfill\.evidence\.repositories`/);
+  assert.match(backfill, /\*\*Feature mode \(default\):\*\*/);
+  assert.match(backfill, /Do\s+not\s+read\s+history\s+until\s+the\s+(?:user|human)\s+confirms/);
+  assert.match(backfill, /git log --first-parent/);
+  for (const checkpoint of ["C1 Scope", "C2 Footprint", "C3 History", "C4 Report"]) assert.ok(backfill.includes(checkpoint), checkpoint);
+  assert.match(backfill, /Never move past a\s+checkpoint on an assumption/);
+  assert.match(backfill, /\*\*possibly related\*\*/);
+  assert.match(backfill, /--diff-filter=A/);
+  assert.match(backfill, /never\s+pick one silently/);
+  assert.match(backfill, /references`\s+its\s+footprint\s+research\s+entry/);
+  assert.match(metadata, /Reruns match `\(repository, commit\)`/);
+  assert.doesNotMatch(metadata, /evidence:\n\s+commits:/);
+  assert.match(backfill, /Do not change `state\.json` or session bindings/);
+  assert.match(backfill, /git tag --contains <hash> --sort=creatordate/);
+  assert.match(backfill, /--no-merged=<mainline>/);
+  assert.match(backfill, /squash\s+merges keep the subject/);
+  assert.match(backfill, /Do not fetch; report when the local\s+branch is behind/);
+  assert.match(backfill, /gh pr view <n> --json createdAt/);
+  assert.match(backfill, /ask the user once before the first query/);
+  assert.match(backfill, /unmerged work[^]*?means `paused`/i);
+  assert.match(metadata, /`pr-opened`/);
+  assert.match(backfill, /git remote get-url origin/);
+  assert.match(backfill, /never the local folder\s+name/);
+  assert.match(metadata, /not a local folder nickname/);
+  assert.match(backfill, /same `origin` URL are\s+one repository/);
+  assert.match(backfill, /Check ticket keys first/);
+  assert.match(backfill, /An AI agent or bot cannot answer a gap/);
+  assert.match(gaps, /This is the only skill that edits a pending backfilled entry/);
+  assert.match(gaps, /the body wins/);
+  assert.match(gaps, /### Memory cues/);
+  assert.match(gaps, /What the code shows/);
+  assert.match(gaps, /Cues prompt the human; they are not answers/);
+  assert.match(gaps, /keep the\s+hedge/);
+  for (const name of ["resume", "recall", "audit", "reconcile", "entry", "plan", "decision", "document", "reinforce"]) {
+    assert.match(read(`.agents/skills/journal-${name}/SKILL.md`), /backfill/, `journal-${name} lacks the pending-backfill guard`);
+  }
+  const routes = read(".agents/rules/AUTOMATION.md");
+  assert.match(routes, /`journal-backfill` \|/);
+  assert.match(routes, /`journal-backfill-gaps` \|/);
 });

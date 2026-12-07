@@ -41,6 +41,8 @@ Use these routes when the request needs project memory:
 | Continue work, recover state after compaction, find next steps | `journal-resume` | Session-selected work and latest canonical spine entry |
 | Explain an earlier choice, retrieve project history or related evidence | `journal-recall` | Relevant canonical entries and source citations |
 | Design work meeting the plan threshold below | `journal-plan` | Canonical plan before implementation, or an existing applicable plan |
+| Reconstruct journal history from git for work done before the journal | `journal-backfill` | Dry-run report, then draft entries with gap markers |
+| Answer or fill backfill gaps, review reconstructed entries | `journal-backfill-gaps` | Markers replaced with human answers; `metadata.backfill.state` updated |
 
 Native memory and session summaries can help locate evidence; they do not
 replace canonical journal reads. Do not rerun a skill or reload unchanged

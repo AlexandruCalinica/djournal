@@ -27,7 +27,9 @@ plan instead of creating a duplicate.
    active work is unavailable.
 3. Read the latest spine entry when present. Its timeline is the primary index.
 4. List `_research/`, `docs/`, and `decisions/`; read only files relevant to the requested plan.
-5. If essential codebase context is absent, invoke `journal-research-codebase` first.
+5. Entries with `metadata.backfill.state: pending` are unverified: link them only with
+   the caveat `backfill, gaps pending` and do not use them as evidence.
+6. If essential codebase context is absent, invoke `journal-research-codebase` first.
    Use sub-agents only when the current collaboration policy and user allow it.
 
 ## Analyze

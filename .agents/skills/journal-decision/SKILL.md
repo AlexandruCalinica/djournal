@@ -19,6 +19,8 @@ option, or rationale is unclear, ask for the missing information before writing.
 2. Resolve active work and read `work.md`.
 3. Read only the relevant plan, implementation, research, docs, and earlier
    decisions. Identify the evidence and any decision being replaced.
+4. Do not take rationale from an entry with `metadata.backfill.state: pending`;
+   link it only with the caveat `backfill, gaps pending`.
 
 ## Create the decision
 
