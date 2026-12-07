@@ -439,6 +439,18 @@ test("prompt submit appends a gated recall glance after the workflow reminder", 
   assert.deepEqual(calls[0], ["journal", "recall", "search", "webhook retry backoff work", "--kind", "entry", "--limit", "10", "--json"]);
 });
 
+test("recall glance tags pending backfilled entries as unverified", () => {
+  const { root } = fixture();
+  const entries = [
+    recallEntry("pending", { webhook: ["title"], retry: ["summary"] }, { backfillState: "pending", entryType: "implementation" }),
+    recallEntry("complete", { webhook: ["title"], retry: ["summary"] }, { backfillState: "complete" }),
+  ];
+  const output = handle({ cwd: root, hook_event_name: "UserPromptSubmit", prompt: glancePrompt }, { recallRunner: recallRunner(entries), env: {} });
+  const message = output.hookSpecificOutput.additionalContext;
+  assert.match(message, /- backfill, gaps pending · implementation · 2026-07-01 · Title pending/);
+  assert.match(message, /- decision · 2026-07-01 · Title complete/);
+});
+
 test("recall glance skips short, command, opted-out, disabled, and failed prompts", () => {
   const { root, store } = globalFixture();
   let calls = 0;

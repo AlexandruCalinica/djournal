@@ -114,6 +114,32 @@ The latest spine entry is the primary retrieval index.
 - Truncate failure output to the smallest useful redacted excerpt.
 - Follow `SAFETY.md` before every write.
 
+## Backfilled entries
+
+Entries with `source: generated_from_git_history` follow the same templates,
+with these adaptations (shape and markers are defined in `METADATA.md`):
+
+- Spine entries use `## Work Done (reconstructed from git)` instead of
+  `## Work Done This Session`, and cite commits, PRs, tags and paths.
+- Content git cannot show (intent, rationale, options, architecture, next
+  steps) is left as a `[backfill-required-by-<author-slug>]` marker in the
+  section that needs it. Never invent it.
+- Filling a gap replaces the marker line with content; nothing else marks it.
+
+Pending-entry guard. An entry with `metadata.backfill.state: pending`, or any
+open marker in its body, is unverified:
+
+- Resume and recall label it `backfill, gaps pending`, never cite it as a
+  decision or rationale, and never treat its next steps as current work.
+- Entry, plan, decision, document and reinforce skills may link to it only with
+  that caveat and do not copy its content as evidence.
+- Audit reports it but does not flag its markers as defects; reconcile does not
+  repair it (no summary rewrites, decision extraction, or legacy migration).
+- Only `journal-backfill-gaps` edits its body or `metadata.backfill`.
+
+A `complete` backfill is ordinary history whose `source` still records how it
+was made.
+
 ## Legacy entries
 
 Markdown without frontmatter remains valid historical input. Infer metadata

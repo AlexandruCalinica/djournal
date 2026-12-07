@@ -411,7 +411,8 @@ const GLANCE_MAX_MATCHED = 5;
 function glanceLine(entry, terms = []) {
   const date = typeof entry.createdAt === "string" ? entry.createdAt.slice(0, 10) : "";
   const summary = clip(entry.summary, 140);
-  const label = [clip(entry.entryType, 20) || "entry", date, clip(entry.title, 100)].filter(Boolean).join(" · ");
+  const pending = entry.backfillState === "pending" ? "backfill, gaps pending" : "";
+  const label = [pending, clip(entry.entryType, 20) || "entry", date, clip(entry.title, 100)].filter(Boolean).join(" · ");
   const matched = [...matchedTerms(entry, terms).keys()].slice(0, GLANCE_MAX_MATCHED).map((term) => clip(term, 40));
   const tag = matched.length ? ` [matched: ${matched.join(", ")}]` : "";
   return `- ${label}${summary ? ` — ${summary}` : ""}${tag} · ${clip(entry.path, 300)}`;

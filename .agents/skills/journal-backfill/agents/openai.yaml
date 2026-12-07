@@ -1,0 +1,4 @@
+interface:
+  display_name: "Journal Backfill"
+  short_description: "Reconstruct draft journal history from git"
+  default_prompt: "Use $journal-backfill to reconstruct draft journal entries from this repository's git history."
