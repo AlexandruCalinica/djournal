@@ -66,6 +66,25 @@ multiple phases, security implications, rollout risk, and validation work. If
 the task is small and obvious, the agent may skip a durable plan and implement
 directly.
 
+### Review a draft plan first
+
+Include the word "draft" in your request to review the plan before it becomes
+a journal entry:
+
+```text
+Draft a plan for the auth migration.
+```
+
+The agent writes the proposal wherever your agent lets you read and comment on
+it: a scratchpad or sidebar file, native plan mode, or the reply itself. It then
+waits. Comment on the draft or edit it directly, and the agent revises it.
+When you accept it ("start", "save it"), the agent saves the accepted text as a
+regular plan entry. djournal never stores drafts, and an abandoned draft leaves
+nothing in the journal.
+
+If you ask for a plan without saying "draft", the agent asks once whether you
+want to review a draft first or save the plan directly.
+
 ## Capture evidence
 
 Use research entries when findings should survive the session:
@@ -224,7 +243,8 @@ djournal supports both explicit and inferred skill use.
 | User wording | Likely journal behavior |
 | --- | --- |
 | "Resume this work" | Read the active work item and latest spine entry. |
-| "Plan this migration" | Create a plan entry before implementation. |
+| "Plan this migration" | Ask whether to review a draft, then create a plan entry before implementation. |
+| "Draft a plan for this migration" | Share a draft for review; save the plan entry once accepted. |
 | "Research how auth works" | Create a codebase research entry. |
 | "Look up the current API docs and record findings" | Create web research with sources. |
 | "We chose option B; record why" | Create a decision entry. |

@@ -12,6 +12,27 @@ function read(relative) {
   return fs.readFileSync(path.join(root, relative), "utf8");
 }
 
+test("journal-plan offers draft review without storing drafts", () => {
+  const plan = read(".agents/skills/journal-plan/SKILL.md");
+  const codex = read(".agents/skills/journal-plan/agents/openai.yaml");
+
+  assert.match(plan, /## Review mode/);
+  assert.match(plan, /contains the word "draft" \(whole\s+word, any case\)/);
+  assert.match(plan, /otherwise, ask once for this plan request/);
+  assert.match(plan, /Do not carry the answer over to\s+later plan requests/);
+  assert.match(plan, /djournal never stores drafts/);
+  assert.match(plan, /Never write a draft under the\s+journal root/);
+  assert.match(plan, /Re-read the draft before each revision/);
+  assert.match(plan, /already require\s+plans to go to a review surface first, treat that as draft review/);
+  assert.match(plan, /Save only after explicit acceptance/);
+  assert.doesNotMatch(plan, /also authorizes implementation/);
+  assert.match(plan, /An abandoned draft writes nothing to the journal/);
+  assert.match(plan, /only the save waits until writes are allowed/);
+  assert.match(plan, /Honor `journal: off`/);
+  assert.ok(plan.indexOf("## Review mode") < plan.indexOf("## Create the entry"), "review mode must precede entry creation");
+  assert.doesNotMatch(codex, /\bdraft\b/i, "the Codex default prompt must not opt every invocation into draft review");
+});
+
 test("recall reinforcement is workflow-owned and recall remains read-only", () => {
   const recall = read(".agents/skills/journal-recall/SKILL.md");
   const workflow = read(".agents/skills/journal-workflow/SKILL.md");

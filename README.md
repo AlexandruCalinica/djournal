@@ -295,6 +295,11 @@ All bundled skills use the `journal-*` namespace, including `journal-resume`,
 `journal-plan`, and `journal-entry`. See [skill names and invocation](docs/installation.md#journal-skill-names-and-invocation)
 for the rename mapping and upgrade behavior.
 
+Say "draft" when you ask for a plan, for example "draft a plan for the auth
+migration", to review it in your agent's scratchpad, plan mode, or reply before
+it is saved. Without that word, the agent asks whether you want a draft first.
+djournal stores only the accepted plan. See [Review a draft plan first](docs/djournal-in-practice.md#review-a-draft-plan-first).
+
 See [Fast recall](docs/recall.md) for standalone CLI examples, agent behavior,
 filters, and cache lifecycle details.
 
