@@ -45,6 +45,7 @@ const {
   mergeHookConfig,
   removeHookConfig,
   removeManagedBlock,
+  removePermissionsConfig,
   upsertManagedBlock,
 } = require("../../lib/installer/merge.js");
 
@@ -1134,6 +1135,59 @@ test("malformed shared JSON fails before installation writes", async () => {
   assert.equal(fs.existsSync(path.join(root, MANIFEST_PATH)), false);
   assert.equal(fs.existsSync(path.join(root, "spec.md")), false);
   assert.equal(fs.existsSync(path.join(root, ".agents/rules/AUTOMATION.md")), false);
+});
+
+test("upgrade accepts injected Claude permissions moved to settings.local.json", async () => {
+  const root = target();
+  const options = { sourceRoot, target: root, harnesses: ["claude-code"], interactive: false };
+  await install(options);
+  const settingsPath = path.join(root, ".claude/settings.json");
+  const installed = json(root, ".claude/settings.json");
+  const moved = installed.permissions;
+  assert.ok(moved.allow.length > 0);
+  fs.writeFileSync(path.join(root, ".claude/settings.local.json"), JSON.stringify({ permissions: moved }, null, 2));
+  delete installed.permissions;
+  fs.writeFileSync(settingsPath, JSON.stringify(installed, null, 2));
+  const before = fs.readFileSync(settingsPath);
+
+  const result = await install(options);
+  assert.equal(result.action, "upgrade");
+  assert.deepEqual(json(root, ".claude/settings.json"), JSON.parse(before), "settings.json must not regain local permissions");
+  assert.deepEqual(json(root, ".claude/settings.local.json"), { permissions: moved });
+  const record = loadManifest(root).files.find((item) => item.path === ".claude/settings.json");
+  assert.deepEqual(record.injectedPermissions, {});
+
+  await install(options);
+  assert.deepEqual(json(root, ".claude/settings.json"), JSON.parse(before));
+  const removed = uninstall({ target: root });
+  assert.equal(removed.conflicts.length, 0);
+  assert.deepEqual(json(root, ".claude/settings.local.json"), { permissions: moved });
+});
+
+test("upgrade restores individually removed Claude permissions without conflict", async () => {
+  const root = target();
+  const options = { sourceRoot, target: root, harnesses: ["claude-code"], interactive: false };
+  await install(options);
+  const settings = json(root, ".claude/settings.json");
+  settings.permissions.allow = settings.permissions.allow.filter((item) => item !== "Bash(djournal recall:*)");
+  delete settings.permissions.additionalDirectories;
+  fs.writeFileSync(path.join(root, ".claude/settings.json"), JSON.stringify(settings, null, 2));
+
+  assert.equal((await install(options)).action, "upgrade");
+  const upgraded = json(root, ".claude/settings.json");
+  assert.equal(upgraded.permissions.allow.filter((item) => item === "Bash(djournal recall:*)").length, 1);
+  assert.equal(upgraded.permissions.allow.filter((item) => item === "Bash(journal status:*)").length, 1);
+  assert.equal(upgraded.permissions.additionalDirectories.length, 1);
+});
+
+test("permission removal still reports malformed permission values", () => {
+  const injected = { allow: ["Bash(journal status:*)"] };
+  assert.deepEqual(removePermissionsConfig({}, injected), { value: {}, conflicts: [] });
+  assert.deepEqual(removePermissionsConfig({ permissions: { allow: [] } }, injected), { value: {}, conflicts: [] });
+  assert.deepEqual(
+    removePermissionsConfig({ permissions: { allow: "Bash(journal status:*)" } }, injected).conflicts,
+    ["permissions.allow"],
+  );
 });
 
 test("symlink destinations are rejected before writes", async () => {
