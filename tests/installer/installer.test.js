@@ -42,6 +42,7 @@ const {
   END,
   LEGACY_BEGIN,
   LEGACY_END,
+  managedBlockBody,
   mergeHookConfig,
   removeHookConfig,
   removeManagedBlock,
@@ -1188,6 +1189,27 @@ test("permission removal still reports malformed permission values", () => {
     removePermissionsConfig({ permissions: { allow: "Bash(journal status:*)" } }, injected).conflicts,
     ["permissions.allow"],
   );
+});
+
+test("source instruction markers are not nested and self-install is a no-op", async () => {
+  assert.equal(managedBlockBody("plain\n"), "plain\n");
+  assert.equal(managedBlockBody(`${BEGIN}\nbody\n${END}\n`), "body");
+  assert.equal(managedBlockBody(`intro\n${LEGACY_BEGIN}\nold body\n${LEGACY_END}\n`), "old body");
+  const sourceAgents = read(sourceRoot, "AGENTS.md");
+  assert.equal(count(sourceAgents, BEGIN), 1, "source AGENTS.md carries its managed block");
+
+  const fresh = target();
+  await install({ sourceRoot, target: fresh, harnesses: ["claude-code"], interactive: false });
+  assert.equal(count(read(fresh, "AGENTS.md"), BEGIN), 1);
+  assert.equal(read(fresh, "AGENTS.md"), sourceAgents);
+
+  const self = target();
+  fs.writeFileSync(path.join(self, "AGENTS.md"), sourceAgents);
+  fs.writeFileSync(path.join(self, "CLAUDE.md"), read(sourceRoot, "CLAUDE.md"));
+  await install({ sourceRoot, target: self, harnesses: ["claude-code"], interactive: false });
+  await install({ sourceRoot, target: self, harnesses: ["claude-code"], interactive: false });
+  assert.equal(read(self, "AGENTS.md"), sourceAgents);
+  assert.equal(read(self, "CLAUDE.md"), read(sourceRoot, "CLAUDE.md"));
 });
 
 test("symlink destinations are rejected before writes", async () => {

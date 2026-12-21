@@ -1,3 +1,4 @@
+<!-- djournal:begin -->
 # djournal Workflow
 
 This repository uses the journal root resolved by `.agents/rules/STATE.md` as
@@ -35,3 +36,4 @@ paths. In global-store projects, hooks resolve that prefix through
 `.djournal.json`. Use `closed` only after verifying that the referenced spine
 entry exists. Keep the marker as the final line so optional harness hooks can
 validate closure.
+<!-- djournal:end -->
